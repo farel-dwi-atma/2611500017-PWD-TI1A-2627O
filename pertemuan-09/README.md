@@ -1,53 +1,84 @@
 # Pertemuan 9
 
-## Pengembangan
+## Ringkasan
 
-Artefak profil mahasiswa dari bahan pertemuan sebelumnya dikembangkan di
-direktori ini. Halaman profil dan navigasi responsif dipertahankan, sementara
-formulir Kontak dikembangkan untuk mempelajari pengiriman data menggunakan
-metode `POST`.
+Pertemuan 9 mengembangkan artefak profil mahasiswa dari bahan Pertemuan 8.
+Catatan pengembangan yang diberikan mencakup penggunaan fungsi `bersihkan()`
+untuk mengamankan output HTML, pemindahan fungsi tersebut ke `fungsi.php`, dan
+penyimpanan data formulir dalam session sebagai array `form_data`.
 
-- `index.php` menerima data saat request menggunakan metode `POST`, menyimpan
-  nilai formulir dalam session, lalu mengalihkan kembali ke halaman dengan pola
-  Post/Redirect/Get. Data ditampilkan kembali setelah pengalihan.
-- Checkbox topik menggunakan nama `minat[]` sehingga beberapa pilihan diterima
-  sebagai larik.
-- `script.js` memvalidasi nama, email, semester, tanggal, jenis pesan, topik,
-  program studi, dan pesan sebelum formulir dikirim.
-- Data kiriman di-escape dengan `htmlspecialchars()` sebelum ditampilkan
-  kembali, agar karakter HTML dari input tidak diperlakukan sebagai markup.
-- `indexGet.php` berisi contoh pengambilan nilai melalui superglobal `$_GET`.
-- Berkas CSS, JavaScript, dan foto profil disertakan bersama halaman.
+## Catatan Pengembangan dan Pengujian
 
-## Hasil Pengujian
+### Langkah 1 - Baseline
 
-Pengujian dilakukan secara lokal menggunakan PHP 8.3.33 dari Laragon dan server
-pengembangan PHP.
+Bahan awal menggunakan `img/`, `index.php`, `script.js`, dan `style.css` dari
+P8. README dan file khusus P9 tidak disalin sebagai bagian baseline. Pada tahap
+awal, output masih menggunakan pemanggilan `htmlspecialchars()` langsung.
+
+Menurut catatan pengujian, P8 dan P9 berhasil dibuka melalui localhost Laragon;
+konten profil, navigasi, formulir, dan bagian halaman pada tampilan awal P9
+sama dengan P8.
+
+### Langkah 2 - Fungsi `bersihkan()`
+
+Menurut catatan pengembangan, fungsi `bersihkan($teks)` ditambahkan dengan
+`htmlspecialchars($teks, ENT_QUOTES, 'UTF-8')` sebagai isi fungsi. Pemanggilan
+`htmlspecialchars()` pada output halaman diganti dengan `bersihkan()`.
+
+Uji lokal menggunakan
+`<h1>Judul uji</h1><script>alert('hi')</script>` dilaporkan berhasil:
+sebelum escaping, markup ditafsirkan browser; setelah menggunakan `bersihkan()`,
+markup tampil sebagai teks dan tidak dijalankan. File uji sementara dihapus,
+dan halaman utama P9 dimuat kembali tanpa error.
+
+### Langkah 3 - Modularisasi Fungsi
+
+Catatan pengembangan menyebut fungsi `bersihkan()` dipindahkan ke `fungsi.php`
+yang diawali `<?php`, kemudian dimuat dari `index.php` menggunakan
+`include 'fungsi.php';`.
+
+Halaman utama dan uji pemanggilan fungsi dari file terpisah dilaporkan berhasil.
+Markup uji tampil sebagai teks, dan file pengujian sementara dihapus.
+
+### Langkah 4 - Session Formulir sebagai Array
+
+Catatan implementasi menyebut data formulir Kontak disimpan dalam satu
+`$_SESSION["form_data"]` berbentuk array asosiatif, dengan key `nama`, `email`,
+`semester`, `tanggal`, `jenis_pesan`, `minat`, `prodi`, dan `pesan`. Hasilnya
+ditampilkan menggunakan `foreach` dan array label, serta data session lama
+yang terpisah dibersihkan saat formulir dikirim.
+
+## Kesesuaian dengan Berkas Saat Ini
+
+Pemeriksaan terhadap direktori ini menemukan beberapa perbedaan dari catatan
+langkah di atas:
+
+- `index.php` menerima formulir Kontak menggunakan `POST` dan menyimpan setiap
+  nilai langsung ke key session terpisah, bukan ke `$_SESSION["form_data"]`.
+- Output nilai session menggunakan `htmlspecialchars()` secara langsung.
+- `fungsi.php` belum tersedia, sehingga fungsi `bersihkan()` dan pemanggilan
+  `include` tersebut belum ada dalam berkas saat ini.
+- Berkas saat ini belum memuat formulir atau pemrosesan rencana kegiatan
+  mahasiswa.
+
+Karena itu, Langkah 2-4 di atas dicatat sebagai riwayat pengembangan yang
+diberikan, bukan sebagai fitur yang sudah terverifikasi pada berkas saat ini.
+Kesenjangan yang ditemukan adalah berkas implementasi belum sesuai dengan
+catatan tersebut. Perubahan kode tidak dilakukan dalam pembaruan dokumentasi
+ini. Pengujian browser dan uji fungsi modular dari catatan tersebut tidak
+dijalankan ulang.
+
+## Pemeriksaan Saat Ini
+
+PHP 8.3.33 dari Laragon digunakan untuk memeriksa sintaks:
 
 | Pemeriksaan | Hasil |
 |---|---|
-| Pemeriksaan sintaks `index.php` dengan `php -l` | Lulus: tidak ada kesalahan sintaks |
-| Pemeriksaan sintaks `indexGet.php` dengan `php -l` | Lulus: tidak ada kesalahan sintaks |
-| Membuka `index.php` melalui HTTP GET | Lulus: mendapat HTTP 200 |
-| Mengirim formulir dengan HTTP POST | Lulus: mendapat HTTP 302 dan dialihkan ke `index.php#contact` |
-| Memuat halaman kembali dengan cookie session | Lulus: data formulir dan beberapa pilihan checkbox tampil |
-| Mengirim teks uji `<script>alert(1)</script>` | Lulus: teks ditampilkan dalam bentuk ter-escape, bukan sebagai tag HTML |
+| `php -l pertemuan-09/index.php` | Lulus: tidak ada kesalahan sintaks |
+| `php -l pertemuan-09/indexGet.php` | Lulus: tidak ada kesalahan sintaks |
 
-Pengujian JavaScript interaktif di browser dan tampilan pada berbagai perangkat
-belum dilakukan.
-
-## Galat dan Perbaikan
-
-- Perintah `php` tidak tersedia sebagai perintah di `PATH` pada terminal.
-  Pemeriksaan awal tidak dapat dijalankan dengan nama perintah tersebut.
-  Pengujian kemudian dijalankan menggunakan `php.exe` yang tersedia di
-  instalasi Laragon; pemeriksaan sintaks dan uji HTTP berhasil.
-- Catatan README sebelumnya hanya mencatat percobaan P7 dengan `GET` dan `POST`,
-  sehingga belum menggambarkan fitur serta hasil pengujian pada artefak yang
-  ada. Dokumentasi ini diperbarui agar sesuai dengan kode dan pengujian yang
-  benar-benar dilakukan. Tidak ditemukan galat runtime pada pemeriksaan di atas
-  sehingga tidak ada perbaikan kode yang diperlukan berdasarkan pengujian
-  tersebut.
+Perintah `php` tidak tersedia langsung melalui `PATH` terminal, sehingga
+pemeriksaan dijalankan menggunakan `php.exe` dari instalasi Laragon.
 
 ## Menjalankan
 
