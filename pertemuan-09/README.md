@@ -2,48 +2,55 @@
 
 ## Pengembangan
 
-Artefak bahan Pertemuan 8 disalin ke direktori `bahan-pertemuan-08/` dan
-dikembangkan sebagai latihan Pertemuan 9. Halaman tetap menampilkan profil
-mahasiswa dan formulir kontak, dengan pengembangan berikut:
+Artefak profil mahasiswa dari bahan pertemuan sebelumnya dikembangkan di
+direktori ini. Halaman profil dan navigasi responsif dipertahankan, sementara
+formulir Kontak dikembangkan untuk mempelajari pengiriman data menggunakan
+metode `POST`.
 
-- Formulir kontak mengirim data menggunakan metode `POST`. Nilai formulir
-  disimpan di session dan ditampilkan kembali setelah pengalihan halaman
-  (Post/Redirect/Get).
-- Checkbox topik menggunakan nama `minat[]` agar pilihan dikirim sebagai
-  larik.
-- Validasi formulir sisi klien dilakukan oleh `script.js`, termasuk pemeriksaan
-  nama, email, semester, tanggal, jenis pesan, topik, program studi, dan pesan.
-- Nilai yang berasal dari pengguna di-escape saat ditampilkan kembali memakai
-  `htmlspecialchars` dengan `ENT_QUOTES` dan `UTF-8`. Tidak dibuat fungsi
-  `bersihkan()` terpisah; escaping dilakukan pada titik keluaran HTML.
-- Tampilan profil, navigasi responsif, dan aset gambar serta CSS/JavaScript
-  disertakan di direktori artefak.
+- `index.php` menerima data saat request menggunakan metode `POST`, menyimpan
+  nilai formulir dalam session, lalu mengalihkan kembali ke halaman dengan pola
+  Post/Redirect/Get. Data ditampilkan kembali setelah pengalihan.
+- Checkbox topik menggunakan nama `minat[]` sehingga beberapa pilihan diterima
+  sebagai larik.
+- `script.js` memvalidasi nama, email, semester, tanggal, jenis pesan, topik,
+  program studi, dan pesan sebelum formulir dikirim.
+- Data kiriman di-escape dengan `htmlspecialchars()` sebelum ditampilkan
+  kembali, agar karakter HTML dari input tidak diperlakukan sebagai markup.
+- `indexGet.php` berisi contoh pengambilan nilai melalui superglobal `$_GET`.
+- Berkas CSS, JavaScript, dan foto profil disertakan bersama halaman.
 
-## Pengujian
+## Hasil Pengujian
 
-Pengujian dilakukan menggunakan PHP 8.3.33 dari Laragon dan server pengembangan
-PHP lokal:
+Pengujian dilakukan secara lokal menggunakan PHP 8.3.33 dari Laragon dan server
+pengembangan PHP.
 
 | Pemeriksaan | Hasil |
 |---|---|
 | Pemeriksaan sintaks `index.php` dengan `php -l` | Lulus: tidak ada kesalahan sintaks |
-| Memuat halaman profil melalui HTTP GET | Lulus: HTTP 200 dan bagian “Selamat Datang” tampil |
-| Mengirim formulir melalui HTTP POST | Lulus: data tersimpan di session dan tampil setelah pengalihan |
-| Mengirim nilai uji `<script>alert(1)</script>` | Lulus: respons menampilkan teks yang sudah di-escape (`&lt;script&gt;...`), bukan tag HTML mentah |
+| Pemeriksaan sintaks `indexGet.php` dengan `php -l` | Lulus: tidak ada kesalahan sintaks |
+| Membuka `index.php` melalui HTTP GET | Lulus: mendapat HTTP 200 |
+| Mengirim formulir dengan HTTP POST | Lulus: mendapat HTTP 302 dan dialihkan ke `index.php#contact` |
+| Memuat halaman kembali dengan cookie session | Lulus: data formulir dan beberapa pilihan checkbox tampil |
+| Mengirim teks uji `<script>alert(1)</script>` | Lulus: teks ditampilkan dalam bentuk ter-escape, bukan sebagai tag HTML |
 
-Pengujian ini merupakan smoke test melalui HTTP lokal; pengujian tampilan di
-berbagai browser/perangkat belum dilakukan.
+Pengujian JavaScript interaktif di browser dan tampilan pada berbagai perangkat
+belum dilakukan.
 
-## Galat dan perbaikan
+## Galat dan Perbaikan
 
-Saat pemeriksaan awal, ditemukan kurung kurawal penutup yang tidak berpasangan
-tepat setelah `session_start()` pada `bahan-pertemuan-08/index.php`. Galat ini
-membuat berkas PHP tidak dapat diparse. Kurung kurawal tersebut dihapus dan
-komentar pemrosesan formulir dikembalikan. Setelah perbaikan, pemeriksaan
-`php -l` dan pengujian HTTP di atas berhasil.
+- Perintah `php` tidak tersedia sebagai perintah di `PATH` pada terminal.
+  Pemeriksaan awal tidak dapat dijalankan dengan nama perintah tersebut.
+  Pengujian kemudian dijalankan menggunakan `php.exe` yang tersedia di
+  instalasi Laragon; pemeriksaan sintaks dan uji HTTP berhasil.
+- Catatan README sebelumnya hanya mencatat percobaan P7 dengan `GET` dan `POST`,
+  sehingga belum menggambarkan fitur serta hasil pengujian pada artefak yang
+  ada. Dokumentasi ini diperbarui agar sesuai dengan kode dan pengujian yang
+  benar-benar dilakukan. Tidak ditemukan galat runtime pada pemeriksaan di atas
+  sehingga tidak ada perbaikan kode yang diperlukan berdasarkan pengujian
+  tersebut.
 
 ## Menjalankan
 
-Tempatkan repositori di direktori web Laragon, lalu buka:
+Letakkan repository di document root Laragon, jalankan Apache, lalu buka:
 
-`http://localhost/pwd/2611500017-PWD-TI1A-2627O/pertemuan-09/bahan-pertemuan-08/`
+<http://localhost/pwd/2611500017-PWD-TI1A-2627O/pertemuan-09/>
