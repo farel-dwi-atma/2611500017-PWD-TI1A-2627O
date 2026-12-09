@@ -4,6 +4,54 @@ session_start();
 require_once("fungsi.php");
 require_once("koneksi.php");
 
+if (!isset($_SESSION["csrf_token"]) || !is_string($_SESSION["csrf_token"])) {
+	$_SESSION["csrf_token"] = bin2hex(random_bytes(32));
+}
+
+if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["mode"] ?? "") === "delete") {
+	$idInputHapus = $_POST["id"] ?? null;
+	$idHapus = is_string($idInputHapus)
+		? filter_var($idInputHapus, FILTER_VALIDATE_INT, ["options" => ["min_range" => 1]])
+		: false;
+	$tokenHapus = $_POST["csrf_token"] ?? null;
+	$errorHapus = "";
+
+	if (!is_string($tokenHapus) || !hash_equals($_SESSION["csrf_token"], $tokenHapus)) {
+		$errorHapus = "Permintaan penghapusan tidak valid. Muat ulang halaman dan coba lagi.";
+	} elseif ($idHapus === false) {
+		$errorHapus = "ID kontak untuk dihapus tidak valid.";
+	} else {
+		$sqlHapus = "DELETE FROM tbl_kontak_2611500017 WHERE id = ?";
+		$stmtHapus = mysqli_prepare($koneksi, $sqlHapus);
+
+		if (!$stmtHapus) {
+			$errorHapus = "Kueri penghapusan kontak gagal disiapkan.";
+		} elseif (!mysqli_stmt_bind_param($stmtHapus, "i", $idHapus)) {
+			$errorHapus = "Parameter ID kontak gagal diikat.";
+		} elseif (!mysqli_stmt_execute($stmtHapus)) {
+			$errorHapus = "Data kontak gagal dihapus.";
+		} elseif (mysqli_stmt_affected_rows($stmtHapus) !== 1) {
+			$errorHapus = "Kontak tidak ditemukan atau sudah dihapus.";
+		} else {
+			$_SESSION["status_validasi"] = "Data kontak berhasil dihapus.";
+			unset($_SESSION["form_errors"], $_SESSION["old_input"]);
+		}
+
+		if ($stmtHapus) {
+			mysqli_stmt_close($stmtHapus);
+		}
+	}
+
+	if ($errorHapus !== "") {
+		$_SESSION["form_errors"] = [$errorHapus];
+		unset($_SESSION["status_validasi"]);
+		unset($_SESSION["old_input"]);
+	}
+
+	header("Location: index.php#contact");
+	exit;
+}
+
 // P13: Memilih satu kontak berdasarkan ID yang diterima melalui GET.
 $kontakTerpilih = null;
 $errorPemilihan = "";
@@ -493,6 +541,12 @@ switch ($programStudi) {
 							<p><strong>Program Studi:</strong> <?= bersihkan($data["prodi"]) ?></p>
 							<p><strong>Pesan:</strong> <?= nl2br(bersihkan($data["pesan"])) ?></p>
 							<a href="index.php?id=<?= (int) $data["id"]; ?>#contact">Edit</a>
+							<form class="delete-contact-form" action="index.php#contact" method="post">
+								<input type="hidden" name="mode" value="delete" />
+								<input type="hidden" name="id" value="<?= (int) $data["id"]; ?>" />
+								<input type="hidden" name="csrf_token" value="<?= bersihkan($_SESSION["csrf_token"]); ?>" />
+								<button class="button-danger" type="submit">Hapus</button>
+							</form>
 						</section>
 					<?php endforeach; ?>
 				<?php else: ?>

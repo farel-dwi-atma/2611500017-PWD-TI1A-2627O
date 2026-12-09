@@ -195,6 +195,15 @@ section {
   cursor: pointer;
 }
 
+#contact .delete-contact-form {
+  margin-top: 8px;
+}
+
+#contact .button-danger {
+  background-color: #b42318;
+  border-color: #b42318;
+}
+
 /* Footer */
 footer {
   background-color: #003366;

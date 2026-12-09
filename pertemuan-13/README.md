@@ -4,8 +4,8 @@
 
 Pertemuan 13 melanjutkan P12 tanpa mengubah folder P12. Pada tahap ini, aplikasi
 menampilkan tautan Edit untuk setiap kontak, mengambil satu kontak berdasarkan
-ID, dan mengisi formulir edit. Penyimpanan perubahan (UPDATE) dan penghapusan
-(DELETE) belum termasuk dalam P13.
+ID, dan mengisi formulir edit. Penyimpanan perubahan (UPDATE) belum tersedia;
+penghapusan (DELETE) tersedia sebagai aksi terpisah melalui POST.
 
 ### Implementasi
 
@@ -20,6 +20,9 @@ ID, dan mengisi formulir edit. Penyimpanan perubahan (UPDATE) dan penghapusan
 - Mempertahankan formulir CREATE dan daftar READ P12 ketika tidak berada dalam
   mode edit.
 - Menata kartu kontak dengan grid responsif.
+- Menghapus kontak melalui POST dengan token CSRF, validasi ID, dan prepared
+  statement; aksi meminta konfirmasi di browser dan menampilkan hasilnya setelah
+  redirect.
 
 ### Basis data
 
@@ -36,11 +39,14 @@ definisi tabel `tbl_kontak_2611500017` dan data contoh yang tersedia di reposito
    ditampilkan.
 5. Pastikan formulir tambah tetap dapat menyimpan data baru di luar mode edit.
 6. Pastikan mode edit tidak menyimpan perubahan.
+7. Hapus hanya kontak uji yang memang boleh dihapus, lalu pastikan pesan sukses
+   muncul dan kontak tidak lagi tampil.
 
 ### Status verifikasi lokal
 
 Lint sintaks berhasil dijalankan pada `index.php` dengan PHP 8.3.33. Smoke test
 lokal dengan database yang dikonfigurasi juga berhasil untuk ID valid, ID tidak
 valid, ID yang tidak ditemukan, nilai formulir edit, serta penolakan POST mode
-edit. Pengujian browser/responsif dan pengujian penyimpanan CREATE belum
-dijalankan pada sesi ini.
+edit. Form hapus berhasil dirender dan token CSRF yang tidak valid ditolak tanpa
+mengubah kontak yang ada. Pengujian penghapusan aktual, konfirmasi browser,
+tampilan responsif, dan penyimpanan CREATE belum dijalankan pada sesi ini.

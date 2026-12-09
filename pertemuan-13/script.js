@@ -13,6 +13,14 @@ if (navToggle && navMenu) {
   });
 }
 
+document.querySelectorAll(".delete-contact-form").forEach((deleteForm) => {
+  deleteForm.addEventListener("submit", (event) => {
+    if (!window.confirm("Yakin ingin menghapus data kontak ini?")) {
+      event.preventDefault();
+    }
+  });
+});
+
 // Validasi formulir Kontak.
 // Selector menggunakan atribut/class, bukan ID formulir tertentu,
 // sehingga formulir lain dapat ditambahkan dengan ID yang berbeda.
