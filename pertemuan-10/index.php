@@ -286,4 +286,4 @@ switch ($programStudi) {
 	<script src="script.js"></script>
 </body>
 
-</html
+</htmlgit add .
