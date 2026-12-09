@@ -1,24 +1,46 @@
-# Pertemuan 12
+# Pertemuan 13
 
-## CRUD - CREATE dengan MySQLi Prepared Statement
+## CRUD - UPDATE I: Pemilihan Data dan Formulir Edit
 
-Pertemuan 12 mengembangkan aplikasi P11 untuk menyimpan data formulir kontak ke tabel `tbl_kontak_2611500017` menggunakan metode POST.
+Pertemuan 13 melanjutkan P12 tanpa mengubah folder P12. Pada tahap ini, aplikasi
+menampilkan tautan Edit untuk setiap kontak, mengambil satu kontak berdasarkan
+ID, dan mengisi formulir edit. Penyimpanan perubahan (UPDATE) dan penghapusan
+(DELETE) belum termasuk dalam P13.
 
 ### Implementasi
 
-- Memproses dan menormalisasi data formulir menggunakan PHP.
-- Melakukan validasi sisi peladen untuk nama, email, semester, tanggal, jenis pesan, topik, program studi, dan pesan.
-- Menggabungkan pilihan checkbox menjadi teks yang dipisahkan koma.
-- Menyimpan data menggunakan `mysqli_prepare()`, `mysqli_stmt_bind_param()`, dan `mysqli_stmt_execute()`.
-- Menerapkan PRG setelah permintaan POST.
-- Menyimpan pesan keberhasilan atau kegagalan dan old input melalui session.
-- Mengamankan tampilan data dan pesan menggunakan `htmlspecialchars()`/fungsi `bersihkan()`.
-- Memuat kembali data tabel menggunakan operasi `SELECT` pada P11.
+- Menerima parameter `id` melalui GET dan memvalidasi bilangan bulat minimal 1.
+- Mengambil satu kontak dengan prepared statement MySQLi.
+- Menangani ID tidak valid, data yang tidak ditemukan, dan kegagalan kueri.
+- Menampilkan data kontak terpilih dengan aman pada formulir, termasuk radio,
+  checkbox, dan pilihan program studi.
+- Menambahkan tautan Edit pada setiap data hasil READ serta tautan Batal Edit.
+- Menonaktifkan kontrol dan pengiriman formulir pada mode edit; permintaan edit
+  yang dikirim manual juga tidak menjalankan INSERT.
+- Mempertahankan formulir CREATE dan daftar READ P12 ketika tidak berada dalam
+  mode edit.
+- Menata kartu kontak dengan grid responsif.
 
-### Pengujian
+### Basis data
 
-1. Aktifkan Apache dan MySQL Laragon.
-2. Impor basis data `db_pwd_2611500017.sql`.
-3. Kirim data valid dan pastikan pesan keberhasilan tampil serta record baru tersimpan.
-4. Kirim data tidak valid dan pastikan pesan kesalahan tampil serta nilai formulir dipulihkan.
-5. Muat ulang halaman setelah redirect dan pastikan permintaan POST tidak dikirim ulang.
+Impor berkas [`db_pwd_2611500017.sql`](./db_pwd_2611500017.sql) melalui
+phpMyAdmin atau MySQL sebelum menjalankan aplikasi. Berkas tersebut berisi
+definisi tabel `tbl_kontak_2611500017` dan data contoh yang tersedia di repositori.
+
+### Pengujian manual
+
+1. Aktifkan Apache dan MySQL, lalu buka `pertemuan-13/index.php`.
+2. Pastikan setiap kontak menampilkan tautan Edit.
+3. Buka `index.php?id=1` untuk memeriksa formulir edit terisi sesuai kontak.
+4. Coba ID yang tidak valid dan ID yang tidak ada; pastikan pesan yang sesuai
+   ditampilkan.
+5. Pastikan formulir tambah tetap dapat menyimpan data baru di luar mode edit.
+6. Pastikan mode edit tidak menyimpan perubahan.
+
+### Status verifikasi lokal
+
+Lint sintaks berhasil dijalankan pada `index.php` dengan PHP 8.3.33. Smoke test
+lokal dengan database yang dikonfigurasi juga berhasil untuk ID valid, ID tidak
+valid, ID yang tidak ditemukan, nilai formulir edit, serta penolakan POST mode
+edit. Pengujian browser/responsif dan pengujian penyimpanan CREATE belum
+dijalankan pada sesi ini.

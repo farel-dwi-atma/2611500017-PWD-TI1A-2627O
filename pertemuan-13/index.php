@@ -4,22 +4,87 @@ session_start();
 require_once("fungsi.php");
 require_once("koneksi.php");
 
+// P13: Memilih satu kontak berdasarkan ID yang diterima melalui GET.
+$kontakTerpilih = null;
+$errorPemilihan = "";
+$errorKontak = "";
+
+if (array_key_exists("id", $_GET)) {
+	$idInput = $_GET["id"];
+	$idKontak = is_string($idInput)
+		? filter_var($idInput, FILTER_VALIDATE_INT, ["options" => ["min_range" => 1]])
+		: false;
+
+	if ($idKontak === false) {
+		$errorPemilihan = "ID kontak tidak valid.";
+	} else {
+		$sqlKontak = "SELECT id, nama, email, semester, tanggal, jenis_pesan, minat, prodi, pesan
+			FROM tbl_kontak_2611500017 WHERE id = ?";
+		$stmtKontak = mysqli_prepare($koneksi, $sqlKontak);
+
+		if (!$stmtKontak) {
+			$errorPemilihan = "Kueri pemilihan kontak gagal disiapkan.";
+		} else {
+			if (!mysqli_stmt_bind_param($stmtKontak, "i", $idKontak)) {
+				$errorPemilihan = "Parameter ID kontak gagal diikat.";
+			} elseif (!mysqli_stmt_execute($stmtKontak)) {
+				$errorPemilihan = "Kueri pemilihan kontak gagal dijalankan.";
+			} elseif (!mysqli_stmt_bind_result(
+				$stmtKontak,
+				$idHasil,
+				$namaHasil,
+				$emailHasil,
+				$semesterHasil,
+				$tanggalHasil,
+				$jenisPesanHasil,
+				$minatHasil,
+				$prodiHasil,
+				$pesanHasil
+			)) {
+				$errorPemilihan = "Hasil pemilihan kontak gagal disiapkan.";
+			} else {
+				$hasilKontakTerpilih = mysqli_stmt_fetch($stmtKontak);
+
+				if ($hasilKontakTerpilih === true) {
+					$kontakTerpilih = [
+						"id" => $idHasil,
+						"nama" => $namaHasil,
+						"email" => $emailHasil,
+						"semester" => $semesterHasil,
+						"tanggal" => $tanggalHasil,
+						"jenis_pesan" => $jenisPesanHasil,
+						"minat" => $minatHasil,
+						"prodi" => $prodiHasil,
+						"pesan" => $pesanHasil,
+					];
+				} elseif ($hasilKontakTerpilih === null) {
+					$errorPemilihan = "Kontak dengan ID tersebut tidak ditemukan.";
+				} else {
+					$errorPemilihan = "Data kontak gagal dibaca.";
+				}
+			}
+			mysqli_stmt_close($stmtKontak);
+		}
+	}
+}
+
 // P11: Mengambil data kontak dari basis data menggunakan operasi READ.
 $sql = "SELECT * FROM tbl_kontak_2611500017";
 $hasil = mysqli_query($koneksi, $sql);
 
 if (!$hasil) {
-	die("Kueri SELECT gagal dijalankan.");
-}
-
-$dataKontak = [];
-while ($baris = mysqli_fetch_assoc($hasil)) {
-	$dataKontak[] = $baris;
+	$errorKontak = "Data kontak gagal dimuat.";
+	$dataKontak = [];
+} else {
+	$dataKontak = [];
+	while ($baris = mysqli_fetch_assoc($hasil)) {
+		$dataKontak[] = $baris;
+	}
 }
 
 // P12: Memproses dan memvalidasi data formulir menggunakan POST.
 $errors = [];
-if ($_SERVER["REQUEST_METHOD"] === "POST") {
+if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["mode"] ?? "") !== "edit") {
 	$nama = is_string($_POST["nama"] ?? null) ? trim($_POST["nama"]) : "";
 	$email = is_string($_POST["email"] ?? null) ? trim($_POST["email"]) : "";
 	$semesterForm = is_string($_POST["semester"] ?? null) ? trim($_POST["semester"]) : "";
@@ -115,6 +180,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 	exit;
 }
 
+if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["mode"] ?? "") === "edit") {
+	$errorPemilihan = "Pengiriman formulir edit belum tersedia pada P13.";
+}
+
 // P12: Mengambil pesan sementara dari session setelah redirect.
 $errors = $_SESSION["form_errors"] ?? [];
 $statusValidasi = $_SESSION["status_validasi"] ?? "";
@@ -122,6 +191,13 @@ $oldInput = $_SESSION["old_input"] ?? [];
 unset($_SESSION["form_errors"]);
 unset($_SESSION["status_validasi"]);
 unset($_SESSION["old_input"]);
+$nilaiForm = $kontakTerpilih ?? $oldInput;
+$minatForm = $kontakTerpilih !== null
+	? array_map("trim", explode(",", $kontakTerpilih["minat"]))
+	: ($oldInput["minat"] ?? []);
+if (!is_array($minatForm)) {
+	$minatForm = [];
+}
 
 // Mengamankan data sebelum ditampilkan kembali ke halaman HTML.
 // P6: PHP dasar dan pemrograman sisi peladen
@@ -285,6 +361,14 @@ switch ($programStudi) {
 				<a target="_blank" href="https://github.com/<?= PROFIL_GITHUB ?>">profil GitHub saya</a>.
 			</p>
 
+			<?php if ($errorPemilihan !== ""): ?>
+				<p class="form-feedback-error"><?= bersihkan($errorPemilihan); ?></p>
+			<?php endif; ?>
+
+			<?php if ($errorKontak !== ""): ?>
+				<p class="form-feedback-error"><?= bersihkan($errorKontak); ?></p>
+			<?php endif; ?>
+
 			<?php if (count($errors) > 0): ?>
 				<ul class="form-feedback-error">
 					<?php foreach ($errors as $error): ?>
@@ -295,7 +379,15 @@ switch ($programStudi) {
 				<p class="form-feedback-success"><?= bersihkan($statusValidasi); ?></p>
 			<?php endif; ?>
 
-			<form id="contactForm" class="js-contact-form" data-validation="contact" action="index.php" method="post" novalidate>
+			<h3><?= $kontakTerpilih !== null ? "Edit Kontak (P13: pratinjau)" : "Tambah Kontak"; ?></h3>
+			<?php if ($kontakTerpilih !== null): ?>
+				<p>Formulir edit hanya menampilkan data terpilih. Penyimpanan perubahan belum tersedia pada P13.</p>
+			<?php endif; ?>
+
+			<form id="contactForm" class="js-contact-form" data-validation="contact" action="<?= $kontakTerpilih !== null ? "index.php?id=" . (int) $kontakTerpilih["id"] . "#contact" : "index.php#contact"; ?>" method="post" novalidate>
+				<?php if ($kontakTerpilih !== null): ?>
+					<input type="hidden" name="mode" value="edit" />
+				<?php endif; ?>
 				<div class="form-group">
 					<label for="nama">Nama Lengkap</label><br />
 
@@ -308,57 +400,58 @@ switch ($programStudi) {
 						minlength="3"
 						maxlength="50"
 						required
-						value="<?= htmlspecialchars($oldInput["nama"] ?? "", ENT_QUOTES, "UTF-8") ?>" />
+						value="<?= bersihkan($nilaiForm["nama"] ?? ""); ?>"
+						<?= $kontakTerpilih !== null ? "disabled" : ""; ?> />
 				</div>
 
 				<div class="form-group">
 					<label for="email">Email</label><br />
 
-					<input class="input-form" type="email" id="email" name="email" 					placeholder="nama@email.com" required
-					value="<?= htmlspecialchars($oldInput["email"] ?? "", ENT_QUOTES, "UTF-8") ?>" />
+					<input class="input-form" type="email" id="email" name="email" placeholder="nama@email.com" required
+						value="<?= bersihkan($nilaiForm["email"] ?? ""); ?>" <?= $kontakTerpilih !== null ? "disabled" : ""; ?> />
 				</div>
 
 				<div class="form-group">
 					<label for="semester">Semester</label><br />
 
-					<input class="input-form" type="number" id="semester" 					name="semester" min="1" max="14" required
-					value="<?= htmlspecialchars($oldInput["semester"] ?? "", ENT_QUOTES, "UTF-8") ?>" />
+					<input class="input-form" type="number" id="semester" name="semester" min="1" max="14" required
+						value="<?= bersihkan($nilaiForm["semester"] ?? ""); ?>" <?= $kontakTerpilih !== null ? "disabled" : ""; ?> />
 				</div>
 
 				<div class="form-group">
 					<label for="tanggal">Tanggal Kunjungan</label><br />
 
-					<input class="input-form" type="date" id="tanggal" 					name="tanggal" required
-					value="<?= htmlspecialchars($oldInput["tanggal"] ?? "", ENT_QUOTES, "UTF-8") ?>" />
+					<input class="input-form" type="date" id="tanggal" name="tanggal" required
+						value="<?= bersihkan($nilaiForm["tanggal"] ?? ""); ?>" <?= $kontakTerpilih !== null ? "disabled" : ""; ?> />
 				</div>
 
 				<div class="form-group">
 					<p>Jenis Pesan</p>
 
-					<input type="radio" id="pertanyaan" name="jenis_pesan" value="pertanyaan" required <?= ($oldInput["jenis_pesan"] ?? "") === "pertanyaan" ? "checked" : "" ?> />
+					<input type="radio" id="pertanyaan" name="jenis_pesan" value="pertanyaan" required <?= ($nilaiForm["jenis_pesan"] ?? "") === "pertanyaan" ? "checked" : "" ?> <?= $kontakTerpilih !== null ? "disabled" : ""; ?> />
 					<label for="pertanyaan">Pertanyaan</label>
 
-					<input type="radio" id="saran" name="jenis_pesan" value="saran" <?= ($oldInput["jenis_pesan"] ?? "") === "saran" ? "checked" : "" ?> />
+					<input type="radio" id="saran" name="jenis_pesan" value="saran" <?= ($nilaiForm["jenis_pesan"] ?? "") === "saran" ? "checked" : "" ?> <?= $kontakTerpilih !== null ? "disabled" : ""; ?> />
 					<label for="saran">Saran</label>
 				</div>
 
 				<div class="form-group">
 					<p>Topik yang Diminati</p>
 
-					<input type="checkbox" id="minat-html" name="minat[]" value="HTML" <?= in_array("HTML", $oldInput["minat"] ?? [], true) ? "checked" : "" ?> />
+					<input type="checkbox" id="minat-html" name="minat[]" value="HTML" <?= in_array("HTML", $minatForm, true) ? "checked" : "" ?> <?= $kontakTerpilih !== null ? "disabled" : ""; ?> />
 					<label for="minat-html">HTML</label>
 
-					<input type="checkbox" id="minat-css" name="minat[]" value="CSS" <?= in_array("CSS", $oldInput["minat"] ?? [], true) ? "checked" : "" ?> />
+					<input type="checkbox" id="minat-css" name="minat[]" value="CSS" <?= in_array("CSS", $minatForm, true) ? "checked" : "" ?> <?= $kontakTerpilih !== null ? "disabled" : ""; ?> />
 					<label for="minat-css">CSS</label>
 				</div>
 
 				<div class="form-group">
 					<label for="prodi">Program Studi</label><br />
 
-					<select class="input-form" id="prodi" name="prodi" required>
+					<select class="input-form" id="prodi" name="prodi" required <?= $kontakTerpilih !== null ? "disabled" : ""; ?>>
 						<option value="">-- Pilih Program Studi --</option>
-						<option value="SI" <?= ($oldInput["prodi"] ?? "") === "SI" ? "selected" : "" ?>>Sistem Informasi</option>
-						<option value="TI" <?= ($oldInput["prodi"] ?? "") === "TI" ? "selected" : "" ?>>Teknik Informatika</option>
+						<option value="SI" <?= ($nilaiForm["prodi"] ?? "") === "SI" ? "selected" : "" ?>>Sistem Informasi</option>
+						<option value="TI" <?= ($nilaiForm["prodi"] ?? "") === "TI" ? "selected" : "" ?>>Teknik Informatika</option>
 					</select>
 				</div>
 
@@ -371,19 +464,25 @@ switch ($programStudi) {
 						name="pesan"
 						maxlength="300"
 						placeholder="Tulis pesan Anda"
-						required><?= htmlspecialchars($oldInput["pesan"] ?? "", ENT_QUOTES, "UTF-8") ?></textarea>
+						required <?= $kontakTerpilih !== null ? "disabled" : ""; ?>><?= bersihkan($nilaiForm["pesan"] ?? ""); ?></textarea>
 				</div>
 
-				<button type="submit">Kirim</button>
-				<button type="reset">Batal</button>
+				<?php if ($kontakTerpilih === null): ?>
+					<button type="submit">Kirim</button>
+					<button type="reset">Batal</button>
+				<?php else: ?>
+					<button type="submit" disabled>Simpan Perubahan (belum tersedia)</button>
+					<a href="index.php#contact">Batal Edit</a>
+				<?php endif; ?>
 				<p class="form-feedback" data-form-feedback aria-live="polite"></p>
 			</form>
 
 			<article id="hasilKontak" class="submission-result" aria-live="polite">
 				<h3>Data Kontak dari Basis Data</h3>
+				<?php if ($errorKontak === ""): ?>
 				<?php if (count($dataKontak) > 0): ?>
 					<?php foreach ($dataKontak as $data): ?>
-						<section>
+						<section class="contact-card">
 							<p><strong>ID:</strong> <?= bersihkan($data["id"]) ?></p>
 							<p><strong>Nama:</strong> <?= bersihkan($data["nama"]) ?></p>
 							<p><strong>Email:</strong> <?= bersihkan($data["email"]) ?></p>
@@ -393,10 +492,12 @@ switch ($programStudi) {
 							<p><strong>Topik yang Diminati:</strong> <?= bersihkan($data["minat"]) ?></p>
 							<p><strong>Program Studi:</strong> <?= bersihkan($data["prodi"]) ?></p>
 							<p><strong>Pesan:</strong> <?= nl2br(bersihkan($data["pesan"])) ?></p>
+							<a href="index.php?id=<?= (int) $data["id"]; ?>#contact">Edit</a>
 						</section>
 					<?php endforeach; ?>
 				<?php else: ?>
 					<p>Belum ada data kontak yang tersimpan.</p>
+				<?php endif; ?>
 				<?php endif; ?>
 			</article>
 		</section>

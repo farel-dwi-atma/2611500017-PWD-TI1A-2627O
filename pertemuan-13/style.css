@@ -217,6 +217,25 @@ footer p {
   color: #2e7d32;
 }
 
+.submission-result {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.submission-result > h3,
+.submission-result > p {
+  grid-column: 1 / -1;
+}
+
+.contact-card {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  overflow-wrap: anywhere;
+}
+
 /* Layout untuk viewport yang lebih lebar */
 @media (min-width: 768px) {
   nav {
